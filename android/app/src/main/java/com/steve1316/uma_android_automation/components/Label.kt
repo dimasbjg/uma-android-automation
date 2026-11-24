@@ -113,6 +113,7 @@ val LabelDailyLegendRacesHeader = label("daily_legend_races_header", Region.topQ
 val LabelDailyPrograms = label("daily_programs", Region.middle)
 val LabelDailyRacesHeader = label("daily_races_header", Region.topQuarter, confidence = 0.9)
 val LabelDoneForToday = label("done_for_today", Region.bottomHalf)
+val LabelItemRequestActive = label("item_request_active", Region.topHalf)
 val LabelItemRequestExpired = label("item_request_expired", Region.bottomHalf)
 val LabelItemRequestHeld = label("item_request_held")
 val LabelItemRequestSelectPrompt = label("item_request_select_prompt", Region.bottomHalf)
@@ -124,6 +125,7 @@ val LabelSelectOpponent = label("select_opponent", Region.topQuarter)
 val LabelStarUnlockText = label("star_unlock_text", confidence = 0.85)
 val LabelTeamRankBadge = label("team_rank_badge", Region.leftHalf)
 val LabelTopBarRp = label("top_bar_rp", Region.topQuarter)
+val LabelWithEveryWin = label("with_every_win", Region.rightHalf)
 
 // Career Setup
 val LabelCareerStartScenarioSelectHeader = label("career_start_scenario_select_header", Region.topQuarter, confidence = 0.9)
