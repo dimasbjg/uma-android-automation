@@ -15,8 +15,15 @@ class CareerSetupTest {
      *
      * @returns The step.
      */
-    private fun step(home: Boolean = false, completeCareer: Boolean = false, next: Boolean = false, confirm: Boolean = false, ok: Boolean = false, close: Boolean = false) =
-        completionStep(CompletionScreen(home, completeCareer, next, confirm, ok, close))
+    private fun step(
+        home: Boolean = false,
+        skillList: Boolean = false,
+        completeCareer: Boolean = false,
+        next: Boolean = false,
+        confirm: Boolean = false,
+        ok: Boolean = false,
+        close: Boolean = false,
+    ) = completionStep(CompletionScreen(home, skillList, completeCareer, next, confirm, ok, close))
 
     @Test
     @DisplayName("Each screen gets its one forward tap")
@@ -27,6 +34,12 @@ class CareerSetupTest {
         assertEquals(CompletionStep.CONFIRM, step(confirm = true))
         assertEquals(CompletionStep.OK, step(ok = true))
         assertEquals(CompletionStep.CLOSE, step(close = true))
+    }
+
+    @Test
+    @DisplayName("A skill list left open goes back instead of tapping its greyed-out Confirm")
+    fun leavesSkillList() {
+        assertEquals(CompletionStep.LEAVE_SKILL_LIST, step(skillList = true, confirm = true))
     }
 
     @Test

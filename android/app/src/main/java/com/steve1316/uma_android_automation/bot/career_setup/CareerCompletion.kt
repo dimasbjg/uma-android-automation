@@ -4,6 +4,7 @@ import com.steve1316.automation_library.utils.MessageLog
 import com.steve1316.uma_android_automation.MainActivity
 import com.steve1316.uma_android_automation.bot.CampaignBreakpointException
 import com.steve1316.uma_android_automation.bot.Game
+import com.steve1316.uma_android_automation.components.ButtonBack
 import com.steve1316.uma_android_automation.components.ButtonCancel
 import com.steve1316.uma_android_automation.components.ButtonClose
 import com.steve1316.uma_android_automation.components.ButtonCompleteCareer
@@ -11,8 +12,10 @@ import com.steve1316.uma_android_automation.components.ButtonConfirm
 import com.steve1316.uma_android_automation.components.ButtonMenuBarHome
 import com.steve1316.uma_android_automation.components.ButtonNext
 import com.steve1316.uma_android_automation.components.ButtonOk
+import com.steve1316.uma_android_automation.components.ButtonSkillListFullStats
 import com.steve1316.uma_android_automation.components.ButtonToHome
 import com.steve1316.uma_android_automation.components.DialogUtils
+import com.steve1316.uma_android_automation.components.LabelSkillListScreenSkillPoints
 
 /** How long finishing a career may take before the bot gives up, in seconds. The screens take about a minute with every animation. */
 private const val COMPLETION_TIMEOUT_SECONDS = 180
@@ -27,19 +30,20 @@ private val CONFIRMED_DIALOGS = setOf("complete_career", "sparks_confirmation")
 private val WAYPOINTS = arrayOf(ButtonMenuBarHome, ButtonCompleteCareer, ButtonNext, ButtonConfirm, ButtonOk, ButtonClose, ButtonCancel, ButtonToHome)
 
 /** The one tap to make on a screen while finishing a career. */
-internal enum class CompletionStep { DONE, COMPLETE_CAREER, NEXT, CONFIRM, OK, CLOSE, WAIT }
+internal enum class CompletionStep { DONE, LEAVE_SKILL_LIST, COMPLETE_CAREER, NEXT, CONFIRM, OK, CLOSE, WAIT }
 
 /**
  * The buttons showing on a screen while finishing a career, with no dialog open.
  *
  * @property home Whether the Home menu bar is showing.
+ * @property skillList Whether the skill list is still open, as when its Back tap was missed after buying the end-of-career skills.
  * @property completeCareer Whether the end-of-career screen's Complete Career button is showing.
  * @property next Whether a Next button is showing.
  * @property confirm Whether a Confirm button is showing, as on the Sparks screen.
  * @property ok Whether an OK button is showing.
  * @property close Whether a Close button is showing.
  */
-internal data class CompletionScreen(val home: Boolean, val completeCareer: Boolean, val next: Boolean, val confirm: Boolean, val ok: Boolean, val close: Boolean)
+internal data class CompletionScreen(val home: Boolean, val skillList: Boolean, val completeCareer: Boolean, val next: Boolean, val confirm: Boolean, val ok: Boolean, val close: Boolean)
 
 /**
  * Picks the tap that moves the finish forward. Only forward buttons are ever tapped, so Reroll Sparks, which costs TP, never is.
@@ -50,6 +54,8 @@ internal data class CompletionScreen(val home: Boolean, val completeCareer: Bool
 internal fun completionStep(screen: CompletionScreen): CompletionStep =
     when {
         screen.home -> CompletionStep.DONE
+        // Its Confirm button is greyed out with nothing picked, so tapping it would go nowhere.
+        screen.skillList -> CompletionStep.LEAVE_SKILL_LIST
         screen.completeCareer -> CompletionStep.COMPLETE_CAREER
         screen.next -> CompletionStep.NEXT
         screen.confirm -> CompletionStep.CONFIRM
@@ -99,6 +105,9 @@ class CareerCompletion(private val game: Game) {
             val screen =
                 CompletionScreen(
                     home = ButtonMenuBarHome.check(game.imageUtils, sourceBitmap = bitmap),
+                    skillList =
+                        ButtonSkillListFullStats.check(game.imageUtils, sourceBitmap = bitmap) &&
+                            LabelSkillListScreenSkillPoints.check(game.imageUtils, sourceBitmap = bitmap),
                     completeCareer = ButtonCompleteCareer.check(game.imageUtils, sourceBitmap = bitmap),
                     next = ButtonNext.check(game.imageUtils, sourceBitmap = bitmap),
                     confirm = ButtonConfirm.check(game.imageUtils, sourceBitmap = bitmap),
@@ -109,6 +118,11 @@ class CareerCompletion(private val game: Game) {
                 CompletionStep.DONE -> {
                     MessageLog.i(TAG, "[CAREER COMPLETION] The career is complete and the game is back on Home.")
                     return
+                }
+
+                CompletionStep.LEAVE_SKILL_LIST -> {
+                    MessageLog.i(TAG, "[CAREER COMPLETION] Still on the skill list. Going back to the end-of-career screen.")
+                    ButtonBack.click(game.imageUtils, sourceBitmap = bitmap)
                 }
 
                 CompletionStep.COMPLETE_CAREER -> ButtonCompleteCareer.click(game.imageUtils, sourceBitmap = bitmap)

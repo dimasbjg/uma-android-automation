@@ -422,8 +422,12 @@ class SkillList(private val game: Game, private val campaign: Campaign) {
         // 2. Skills Learned summary.
         campaign.handleDialogs()
 
-        // Final click to return to the previous screen.
-        ButtonBack.click(game.imageUtils)
+        // Final click to return to the previous screen. The Skills Learned dialog can still be closing, and Back is hidden until it's gone.
+        if (game.waitForAny(ButtonBack) != null) {
+            ButtonBack.click(game.imageUtils)
+        } else {
+            MessageLog.w(TAG, "[WARN] confirmAndExit:: Could not find the Back button to leave the skill list.")
+        }
     }
 
     /** Resets all unconfirmed skill purchases and exits the [SkillList] screen. */
