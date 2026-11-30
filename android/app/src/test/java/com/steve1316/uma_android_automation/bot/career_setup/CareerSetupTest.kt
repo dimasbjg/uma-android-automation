@@ -156,5 +156,27 @@ class CareerSetupTest {
             assertEquals(10, trainingWaitSeconds(0, pollMinutes = 5))
             assertEquals(300, trainingWaitSeconds(null, pollMinutes = 5))
         }
+
+        @Test
+        @DisplayName("Checks a timer that did not move again sooner")
+        fun waitsLessWhenStalled() {
+            assertEquals(30, trainingWaitSeconds(2942, pollMinutes = 5, bStalled = true))
+            assertEquals(30, trainingWaitSeconds(null, pollMinutes = 5, bStalled = true))
+            assertEquals(15, trainingWaitSeconds(5, pollMinutes = 5, bStalled = true))
+        }
+
+        @Test
+        @DisplayName("Counts the checks in a row that found the timer unmoved")
+        fun countsStalls() {
+            assertEquals(0, timerStalls(null, 2942, 0))
+            assertEquals(1, timerStalls(2942, 2942, 0))
+            assertEquals(3, timerStalls(2942, 2942, 2))
+            // A timer that goes up is not counting down either.
+            assertEquals(1, timerStalls(2942, 2950, 0))
+            assertEquals(0, timerStalls(2942, 2640, 2))
+            // An unreadable timer neither moves nor stalls.
+            assertEquals(2, timerStalls(2942, null, 2))
+            assertEquals(2, timerStalls(null, 2942, 2))
+        }
     }
 }

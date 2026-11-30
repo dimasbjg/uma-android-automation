@@ -149,6 +149,12 @@ val LabelCareerStartIndependentTrainingComplete = label("career_start_independen
 /** The "Time Left" pill on the Training screen, shown while a started Independent Training runs. The "Training..." text below it bobs, so it cannot be matched. */
 val LabelCareerStartIndependentTrainingTimeLeft = label("career_start_independent_training_time_left", Region.bottomHalf)
 
+/** The "Independent Training Results" bar on the Training Log's Overview page, shown when a finished Independent Training is claimed. */
+val LabelTrainingLogResults = label("training_log_results", Region.topHalf)
+
+/** The CRIWARE logo in the title screen's bottom-left corner. "TAP TO START" fades in and out over a video, so it cannot be matched. */
+val LabelTitleScreen = label("title_screen_criware", Region.bottomHalf)
+
 /** Spark badge labels keyed by the label text, grouped by badge color. */
 val LabelCareerStartSparkStat: Map<String, ComponentInterface> = listOf("SPD", "STA", "PWR", "GUTS", "WIT").associateWith { label("career_start_spark_${it.lowercase()}") }
 val LabelCareerStartSparkAptitude: Map<String, ComponentInterface> =

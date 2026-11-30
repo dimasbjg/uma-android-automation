@@ -19,6 +19,9 @@
         tools:ignore="ScopedStorage" />
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
 
+    <!--Grants permission to end the game's process from the background, so the Independent Training loop can restart a frozen game.-->
+    <uses-permission android:name="android.permission.KILL_BACKGROUND_PROCESSES" />
+
     <!--Grants permission to post notifications.-->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 

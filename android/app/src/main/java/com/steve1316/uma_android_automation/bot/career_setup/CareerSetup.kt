@@ -1,12 +1,18 @@
 package com.steve1316.uma_android_automation.bot.career_setup
 
+import android.accessibilityservice.AccessibilityService
+import android.app.ActivityManager
+import android.content.Context
 import android.graphics.Bitmap
+import com.steve1316.automation_library.utils.BotHold
+import com.steve1316.automation_library.utils.GameTarget
 import com.steve1316.automation_library.utils.MessageLog
 import com.steve1316.automation_library.utils.SettingsHelper
 import com.steve1316.uma_android_automation.MainActivity
 import com.steve1316.uma_android_automation.bot.CampaignBreakpointException
 import com.steve1316.uma_android_automation.bot.DialogHandlerResult
 import com.steve1316.uma_android_automation.bot.Game
+import com.steve1316.uma_android_automation.bot.UMA_GAME_PACKAGES
 import com.steve1316.uma_android_automation.bot.dailies.parseCounter
 import com.steve1316.uma_android_automation.bot.solver.MandatoryRaces
 import com.steve1316.uma_android_automation.components.ButtonAutoSelect
@@ -57,6 +63,8 @@ import com.steve1316.uma_android_automation.components.LabelCareerStartPotential
 import com.steve1316.uma_android_automation.components.LabelCareerStartScenarioSelectHeader
 import com.steve1316.uma_android_automation.components.LabelCareerStartSupportFormationHeader
 import com.steve1316.uma_android_automation.components.LabelCareerStartTraineeSelectHeader
+import com.steve1316.uma_android_automation.components.LabelTitleScreen
+import com.steve1316.uma_android_automation.components.LabelTrainingLogResults
 import com.steve1316.uma_android_automation.types.TrackDistance
 import com.steve1316.uma_android_automation.utils.Anchor
 import com.steve1316.uma_android_automation.utils.CustomImageUtils
@@ -129,6 +137,37 @@ private const val TRAINING_END_BUFFER_SECONDS = 10
 
 /** The timer as hours, minutes and seconds, such as 0:49:38. OCR may read a colon as a period. */
 private val TIME_LEFT = Regex("(\\d{1,2})[:.](\\d{2})[:.](\\d{2})")
+
+/** How soon the Training screen is checked again after its timer did not move, instead of the full poll interval. */
+private const val TIMER_STALL_RECHECK_SECONDS = 30
+
+/** How many checks in a row may find the timer unmoved before the game is taken as frozen and restarted. */
+private const val TIMER_STALL_LIMIT = 3
+
+/** How many restarts in a row may fail to get the timer moving before the bot stops. */
+private const val MAX_GAME_RESTARTS = 3
+
+/** Seconds between requests to end the frozen game's process. */
+private const val KILL_RETRY_SECONDS = 2.0
+
+/** Requests sent to end the game's process. 6 requests 2 seconds apart cover the ~5 seconds before Android lets the game be ended. */
+private const val KILL_ATTEMPTS = 6
+
+/**
+ * A freshly opened game briefly shows a Google Play services window (the Play Games sign-in) around the title screen. After a restart it counts as
+ * part of the game, so it does not pause the bot as if the user had left the game.
+ */
+private const val GOOGLE_PLAY_SERVICES_PACKAGE = "com.google.android.gms"
+
+/** The Independent Training loop closes Android's app error dialogs itself, so they must not pause the bot while nobody is there to tap Resume. */
+private val LOOP_PACKAGES = UMA_GAME_PACKAGES + GOOGLE_PLAY_SERVICES_PACKAGE + ANDROID_SYSTEM_PACKAGE
+
+/** Seconds the freshly opened game is left alone. Screen checks slow its loading, and the title screen takes about 40 seconds anyway. */
+private const val GAME_LAUNCH_SECONDS = 40.0
+
+/** "TAP TO START" on the title screen, from the CRIWARE logo. */
+private const val TITLE_TAP_DX = 450
+private const val TITLE_TAP_DY = -150
 
 /** How many times My Agendas is scrolled looking for the agenda. Each scroll moves about one card. */
 private const val MAX_AGENDA_SCROLLS = 10
@@ -263,14 +302,33 @@ internal fun parseTimeLeft(text: String): Int? {
  * How long to wait before looking at the Training screen again: until the timer ends, but never longer than the poll interval, so a dialog such as
  * Date Changed is noticed.
  *
+ * A timer that did not move since the last check is checked again sooner, so a frozen game is found in about a minute instead of several polls.
+ *
  * @param secondsLeft The timer in seconds, or null when it could not be read.
  * @param pollMinutes The longest wait in minutes.
+ * @param bStalled True when the timer did not move since the last check.
  * @returns The wait in seconds.
  */
-internal fun trainingWaitSeconds(secondsLeft: Int?, pollMinutes: Int): Int {
-    val poll = pollMinutes * 60
+internal fun trainingWaitSeconds(secondsLeft: Int?, pollMinutes: Int, bStalled: Boolean = false): Int {
+    val poll = if (bStalled) minOf(TIMER_STALL_RECHECK_SECONDS, pollMinutes * 60) else pollMinutes * 60
     return if (secondsLeft == null) poll else minOf(secondsLeft + TRAINING_END_BUFFER_SECONDS, poll)
 }
+
+/**
+ * Counts the checks in a row that found the Training screen's timer unmoved. A frozen game keeps showing the same time, while a running one always
+ * shows less time than the check before. An unreadable timer proves neither, so it leaves the count alone.
+ *
+ * @param previous The last time read, in seconds, or null when none was read yet.
+ * @param current The time read now, in seconds, or null when it could not be read.
+ * @param stalls The count so far.
+ * @returns The new count, 0 once the timer moves.
+ */
+internal fun timerStalls(previous: Int?, current: Int?, stalls: Int): Int =
+    when {
+        previous == null || current == null -> stalls
+        current < previous -> 0
+        else -> stalls + 1
+    }
 
 /**
  * Whether an agenda header read on My Agendas names the wanted agenda, ignoring case. The header crop cuts long titles off, so a long enough read also
@@ -487,6 +545,15 @@ class CareerSetup(private val game: Game, private val bDryRun: Boolean = false) 
     /** Whether the agenda was loaded on the Independent Training tab during this setup. */
     private var bAgendaDone = false
 
+    /** The last time read from the Training screen's timer, in seconds, or null before the first read and after a restart. */
+    private var lastTimeLeft: Int? = null
+
+    /** How many checks in a row found the Training screen's timer unmoved. */
+    private var timerStallCount = 0
+
+    /** How many restarts in a row have not got the timer moving again. */
+    private var gameRestarts = 0
+
     /** The Smart sparks for the outfit picked on Trainee Select, worked out once when the first parent is picked. */
     private val smartWishList: List<String> by lazy {
         val outfit = selectedOutfit
@@ -508,21 +575,56 @@ class CareerSetup(private val game: Game, private val bDryRun: Boolean = false) 
      * @throws CampaignBreakpointException When a step cannot be completed, so the run stops with the reason.
      */
     fun run(): Boolean {
+        if (!settings.independentTrainingLoop) return runSteps()
+        BotHold.enableMidStepPause(LOOP_PACKAGES)
+        val bClaimed = runSteps()
+        // Not in a finally block. A pause ends the steps with an exception, and this call would clear the flag the task loop needs to resume from it.
+        BotHold.enableMidStepPause(UMA_GAME_PACKAGES)
+        return bClaimed
+    }
+
+    private fun runSteps(): Boolean {
         MessageLog.i(TAG, "[CAREER SETUP] Starting a new ${settings.scenario} career.")
         MessageLog.i(TAG, "[CAREER SETUP] Plan: ${describePlan()}.")
         var ticks = 0
         while (ticks < MAX_TICKS) {
             ticks++
+            val errorDialog = if (settings.independentTrainingLoop) AppErrorDialog.find(game.gestureUtils) else null
+            if (errorDialog != null) {
+                if (errorDialog.mentionsAny(gameNames)) {
+                    MessageLog.w(TAG, "[CAREER SETUP] Android says the game is not responding or has stopped.")
+                    restartGame()
+                    bClaimingIndependentTraining = false
+                    ticks = 0
+                } else {
+                    MessageLog.w(TAG, "[CAREER SETUP] Dismissing Android's error dialog about another app.")
+                    errorDialog.waitForApp() || errorDialog.closeApp()
+                    game.wait(2.0, skipWaitingForLoading = true)
+                }
+                continue
+            }
             val bitmap = game.imageUtils.getSourceBitmap()
             val dialog = DialogUtils.getDialogOrNull(game.imageUtils, bitmap)
             if (dialog != null) {
                 handleDialog(dialog)
             } else if (LabelCareerStartIndependentTrainingTimeLeft.check(game.imageUtils, sourceBitmap = bitmap)) {
-                waitForIndependentTraining(bitmap)
-                // Its results show on this screen when the timer ends, and are claimed like one finished from the Career dialog.
-                bClaimingIndependentTraining = true
-                // The wait is progress, so it never counts toward giving up on the setup.
+                if (waitForIndependentTraining(bitmap)) {
+                    // Its results show on this screen when the timer ends, and are claimed like one finished from the Career dialog.
+                    bClaimingIndependentTraining = true
+                } else {
+                    restartGame()
+                    // The way back goes through Home, where OK must not be tapped. The Career dialog or the Training Log sets it again if the training finished meanwhile.
+                    bClaimingIndependentTraining = false
+                }
+                // The wait and the restart are progress, so they never count toward giving up on the setup.
                 ticks = 0
+            } else if (LabelTrainingLogResults.check(game.imageUtils, sourceBitmap = bitmap)) {
+                // Career on Home opens it directly, without the Independent Training dialog, when the training finished while the game was closed.
+                handleTrainingLog()
+            } else if (LabelTitleScreen.check(game.imageUtils, sourceBitmap = bitmap)) {
+                MessageLog.i(TAG, "[CAREER SETUP] Tapping through the title screen.")
+                tapAnchored(game, anchorOf(LabelTitleScreen, bitmap), TITLE_TAP_DX, TITLE_TAP_DY)
+                game.wait(3.0)
             } else if (bClaimingIndependentTraining && ButtonCompleteCareer.check(game.imageUtils, sourceBitmap = bitmap)) {
                 MessageLog.i(TAG, "[CAREER SETUP] Claimed the Independent Training. Handing its end-of-career screen to the career loop.")
                 return true
@@ -684,15 +786,34 @@ class CareerSetup(private val game: Game, private val bDryRun: Boolean = false) 
     /** Claims a finished Independent Training from its dialog, or stops while it is still running. */
     private fun handleIndependentTraining() {
         if (!LabelCareerStartIndependentTrainingComplete.check(game.imageUtils)) {
+            // Its Career button goes back to the Training screen, where the wait goes on. This is the way back after a restart. Delete Data is never tapped.
+            if (settings.independentTrainingLoop && !bDryRun) {
+                MessageLog.i(TAG, "[CAREER SETUP] The Independent Training is still running. Going back to its Training screen.")
+                DialogIndependentTraining.ok(game.imageUtils, tries = 3)
+                game.wait(3.0)
+                return
+            }
             DialogIndependentTraining.close(game.imageUtils, tries = 3)
             throw CampaignBreakpointException("An Independent Training is still running. Start the bot again once it finishes.")
         }
-        // Claiming completes that career, which cannot be undone, so a dry run stops here.
-        if (bDryRun) throw CampaignBreakpointException("Career Setup Test: an Independent Training is finished and ready to claim. Stopping before claiming it.")
+        stopDryRunBeforeClaim()
         MessageLog.i(TAG, "[CAREER SETUP] The Independent Training is complete. Claiming its results.")
         bClaimingIndependentTraining = true
         DialogIndependentTraining.ok(game.imageUtils, tries = 3)
         game.wait(3.0)
+    }
+
+    private fun handleTrainingLog() {
+        stopDryRunBeforeClaim()
+        MessageLog.i(TAG, "[CAREER SETUP] The Training Log shows the results of a finished Independent Training. Claiming them.")
+        bClaimingIndependentTraining = true
+        ButtonOk.click(game.imageUtils, tries = 3)
+        game.wait(2.0)
+    }
+
+    /** Claiming completes that career, which cannot be undone. */
+    private fun stopDryRunBeforeClaim() {
+        if (bDryRun) throw CampaignBreakpointException("Career Setup Test: an Independent Training is finished and ready to claim. Stopping before claiming it.")
     }
 
     /**
@@ -763,21 +884,81 @@ class CareerSetup(private val game: Game, private val bDryRun: Boolean = false) 
 
     /**
      * Waits on the Training screen of a running Independent Training, until its timer ends or for at most the poll interval. Stop and pause still end
-     * the wait at once.
+     * the wait at once. A game that freezes keeps showing the same time, so a timer that has not moved for [TIMER_STALL_LIMIT] checks ends the wait
+     * without waiting.
      *
      * @param bitmap The screenshot of the Training screen.
+     * @returns False when the timer stayed frozen, so the game needs a restart.
      * @throws CampaignBreakpointException When the loop is off, since nothing would start the next training.
      */
-    private fun waitForIndependentTraining(bitmap: Bitmap) {
+    private fun waitForIndependentTraining(bitmap: Bitmap): Boolean {
         if (!settings.independentTrainingLoop) {
             throw CampaignBreakpointException("An Independent Training is running. Turn on Independent Training Loop to wait for it, or start the bot again once it finishes.")
         }
         val text = ocr(bitmap, anchorOf(LabelCareerStartIndependentTrainingTimeLeft, bitmap), TRAINING_TIME_LEFT, "trainingTimeLeft")
         val secondsLeft = parseTimeLeft(text)
-        val waitSeconds = trainingWaitSeconds(secondsLeft, settings.independentTrainingPollMinutes)
+        val previous = lastTimeLeft
+        timerStallCount = timerStalls(previous, secondsLeft, timerStallCount)
+        if (previous != null && secondsLeft != null && secondsLeft < previous) gameRestarts = 0
+        if (secondsLeft != null) lastTimeLeft = secondsLeft
         val left = secondsLeft?.let { "%d:%02d:%02d".format(it / 3600, it / 60 % 60, it % 60) } ?: "unreadable (\"$text\")"
-        MessageLog.i(TAG, "[CAREER SETUP] Independent Training time left: $left. Checking again in ${waitSeconds / 60}m ${waitSeconds % 60}s.")
+        if (timerStallCount >= TIMER_STALL_LIMIT) {
+            MessageLog.w(TAG, "[CAREER SETUP] The Independent Training timer has not moved from $left for $TIMER_STALL_LIMIT checks. The game looks frozen.")
+            return false
+        }
+        val bStalled = timerStallCount > 0
+        val waitSeconds = trainingWaitSeconds(secondsLeft, settings.independentTrainingPollMinutes, bStalled)
+        val stall = if (bStalled) " The timer has not moved ($timerStallCount/$TIMER_STALL_LIMIT)." else ""
+        MessageLog.i(TAG, "[CAREER SETUP] Independent Training time left: $left.$stall Checking again in ${waitSeconds / 60}m ${waitSeconds % 60}s.")
         game.wait(waitSeconds.toDouble(), skipWaitingForLoading = true)
+        return true
+    }
+
+    /** Every name Android's error dialog may use for the game: the app label, or the process name. */
+    private val gameNames: List<String> by lazy {
+        val packageManager = game.myContext.packageManager
+        UMA_GAME_PACKAGES.flatMap { name ->
+            listOfNotNull(name, runCatching { packageManager.getApplicationLabel(packageManager.getApplicationInfo(name, 0)).toString() }.getOrNull())
+        }
+    }
+
+    private fun closeGameErrorDialog() {
+        val dialog = AppErrorDialog.find(game.gestureUtils) ?: return
+        if (dialog.mentionsAny(gameNames) && dialog.closeApp()) MessageLog.i(TAG, "[CAREER SETUP] Tapped Close app on Android's error dialog.")
+    }
+
+    /**
+     * Restarts a frozen game: goes to the Android home screen, ends the game's process, then opens the game again. The run loop then taps through
+     * the title screen, opens Career from Home, and goes back to the Training screen from the Independent Training dialog. A frozen game ignores
+     * taps, so nothing in the game is tried first.
+     *
+     * @throws CampaignBreakpointException After [MAX_GAME_RESTARTS] restarts in a row that did not get the timer moving, or when the game cannot be opened.
+     */
+    private fun restartGame() {
+        if (++gameRestarts > MAX_GAME_RESTARTS) throw CampaignBreakpointException("The game still looks frozen after $MAX_GAME_RESTARTS restarts. Stopping bot...")
+        MessageLog.i(TAG, "[CAREER SETUP] Restarting the game ($gameRestarts/$MAX_GAME_RESTARTS).")
+        // Leaving the game would otherwise pause the bot until the user resumes it.
+        BotHold.disableMidStepPause()
+        try {
+            closeGameErrorDialog()
+            game.gestureUtils.performGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME)
+            // Android only ends another app's process once it ranks as a background app. For about 5 seconds after Home the game still ranks as
+            // "perceptible" and the request is ignored without an error, so it is sent again every few seconds. A request after the game is gone does nothing.
+            val activityManager = game.myContext.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+            repeat(KILL_ATTEMPTS) {
+                game.wait(KILL_RETRY_SECONDS, skipWaitingForLoading = true)
+                closeGameErrorDialog()
+                UMA_GAME_PACKAGES.forEach { activityManager.killBackgroundProcesses(it) }
+            }
+            game.wait(2.0, skipWaitingForLoading = true)
+            // Android lets an accessibility service open an app from the background.
+            if (!GameTarget.launch(game.gestureUtils)) throw CampaignBreakpointException("Could not open the game again after closing it. Stopping bot...")
+            game.wait(GAME_LAUNCH_SECONDS, skipWaitingForLoading = true)
+        } finally {
+            BotHold.enableMidStepPause(LOOP_PACKAGES)
+        }
+        lastTimeLeft = null
+        timerStallCount = 0
     }
 
     /** Switches Final Confirmation to the Independent Training tab, loads the agenda, then taps Start!. */
