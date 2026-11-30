@@ -996,7 +996,10 @@ class CareerSetup(private val game: Game, private val bDryRun: Boolean = false) 
         if (!ButtonCareerStartIndependentAgendaEdit.click(game.imageUtils, tries = 3)) throw CampaignBreakpointException("Could not find the agenda's Edit button on the Independent Training tab.")
         game.wait(1.5)
         if (!ButtonMyAgendas.click(game.imageUtils, tries = 3)) throw CampaignBreakpointException("Could not find My Agendas on the Agenda screen.")
-        game.wait(1.5)
+        // My Agendas can take a few seconds to open on a slow device. Dialogs stay open because My Agendas is one.
+        game.waitForAny(ButtonRaceAgendaLoadList, bHandleDialogs = false)
+        // Lets the cards finish sliding in so their titles are read in the right place.
+        game.wait(0.5)
         val bLoaded = findAndLoadAgenda(wanted)
         closeAgendaScreens()
         if (!bLoaded) throw CampaignBreakpointException("Could not find the \"$wanted\" agenda in My Agendas. Check the Independent Training agenda in Career Setup.")
