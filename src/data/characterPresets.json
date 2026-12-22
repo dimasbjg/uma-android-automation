@@ -129,6 +129,19 @@
             "Dirt": "F"
         }
     },
+    "Daiichi Ruby": {
+        "name": "Daiichi Ruby",
+        "distanceAptitudes": {
+            "Sprint": "A",
+            "Mile": "A",
+            "Medium": "C",
+            "Long": "G"
+        },
+        "surfaceAptitudes": {
+            "Turf": "A",
+            "Dirt": "G"
+        }
+    },
     "Daitaku Helios": {
         "name": "Daitaku Helios",
         "distanceAptitudes": {
@@ -532,6 +545,19 @@
             "Dirt": "G"
         }
     },
+    "Mr. C.B.": {
+        "name": "Mr. C.B.",
+        "distanceAptitudes": {
+            "Sprint": "G",
+            "Mile": "B",
+            "Medium": "A",
+            "Long": "A"
+        },
+        "surfaceAptitudes": {
+            "Turf": "A",
+            "Dirt": "G"
+        }
+    },
     "Nakayama Festa": {
         "name": "Nakayama Festa",
         "distanceAptitudes": {
@@ -766,6 +792,19 @@
             "Dirt": "G"
         }
     },
+    "Symboli Kris S": {
+        "name": "Symboli Kris S",
+        "distanceAptitudes": {
+            "Sprint": "G",
+            "Mile": "E",
+            "Medium": "A",
+            "Long": "A"
+        },
+        "surfaceAptitudes": {
+            "Turf": "A",
+            "Dirt": "G"
+        }
+    },
     "Symboli Rudolf": {
         "name": "Symboli Rudolf",
         "distanceAptitudes": {
@@ -842,6 +881,19 @@
         "surfaceAptitudes": {
             "Turf": "A",
             "Dirt": "G"
+        }
+    },
+    "Twin Turbo": {
+        "name": "Twin Turbo",
+        "distanceAptitudes": {
+            "Sprint": "G",
+            "Mile": "A",
+            "Medium": "A",
+            "Long": "E"
+        },
+        "surfaceAptitudes": {
+            "Turf": "A",
+            "Dirt": "F"
         }
     },
     "Vodka": {

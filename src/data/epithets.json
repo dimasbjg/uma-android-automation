@@ -1,4 +1,71 @@
 {
+    "A Grand Scion": {
+        "name": "A Grand Scion",
+        "bullet_points": [
+            "Daiichi Ruby only",
+            "Inherit memories from parents that won the Oka Sho and Queen Elizabeth II Cup",
+            "Win the Yasuda Kinen (Senior)",
+            "Win the Sprinters Stakes (Senior)"
+        ],
+        "scenarios": [],
+        "characters": [
+            "Daiichi Ruby"
+        ],
+        "matchers": [
+            {
+                "type": "winRace",
+                "name": "Yasuda Kinen",
+                "atClass": "Senior",
+                "displayLabel": "Win the Yasuda Kinen"
+            },
+            {
+                "type": "winRace",
+                "name": "Sprinters Stakes",
+                "atClass": "Senior",
+                "displayLabel": "Win the Sprinters Stakes"
+            }
+        ]
+    },
+    "A Polished Talent": {
+        "name": "A Polished Talent",
+        "bullet_points": [
+            "Grandmasters scenario only",
+            "Win the GUR, WBC and SWBC race"
+        ],
+        "scenarios": [
+            "Grandmasters"
+        ],
+        "characters": [],
+        "matchers": [
+            {
+                "type": "winRace",
+                "name": "GUR",
+                "displayLabel": "Win the GUR"
+            },
+            {
+                "type": "winRace",
+                "name": "WBC",
+                "displayLabel": "Win the WBC"
+            },
+            {
+                "type": "winRace",
+                "name": "SWBC race",
+                "displayLabel": "Win the SWBC race"
+            }
+        ]
+    },
+    "Advocate of Strength": {
+        "name": "Advocate of Strength",
+        "bullet_points": [
+            "Grandmasters scenario only",
+            "Increase Byerley Turk's Wisdom level to its maximum (5)"
+        ],
+        "scenarios": [
+            "Grandmasters"
+        ],
+        "characters": [],
+        "matchers": []
+    },
     "All-Around Otaku": {
         "name": "All-Around Otaku",
         "bullet_points": [
@@ -47,6 +114,19 @@
                 "displayLabel": "Win the Arima Kinen"
             }
         ]
+    },
+    "All-Out Front Runner": {
+        "name": "All-Out Front Runner",
+        "bullet_points": [
+            "Twin Turbo only",
+            "Use the \"Great Escape\" strategy in the Arima Kinen (Senior) and stay in first place from 200m since the start until the end and win the race",
+            "Reach 1200 or more Speed"
+        ],
+        "scenarios": [],
+        "characters": [
+            "Twin Turbo"
+        ],
+        "matchers": []
     },
     "All-Rounder": {
         "name": "All-Rounder",
@@ -396,6 +476,18 @@
         "characters": [],
         "matchers": []
     },
+    "Collector of Knowledge": {
+        "name": "Collector of Knowledge",
+        "bullet_points": [
+            "Grandmasters scenario only",
+            "Obtain 60 Knowledge Fragments"
+        ],
+        "scenarios": [
+            "Grandmasters"
+        ],
+        "characters": [],
+        "matchers": []
+    },
     "Colossus": {
         "name": "Colossus",
         "bullet_points": [
@@ -449,6 +541,18 @@
             "Have a win rate of 80%"
         ],
         "scenarios": [],
+        "characters": [],
+        "matchers": []
+    },
+    "Conveyor of Heart": {
+        "name": "Conveyor of Heart",
+        "bullet_points": [
+            "Grandmasters scenario only",
+            "Increase Godolphin Barb's Wisdom level to its maximum (5)"
+        ],
+        "scenarios": [
+            "Grandmasters"
+        ],
         "characters": [],
         "matchers": []
     },
@@ -1287,6 +1391,18 @@
         "characters": [],
         "matchers": []
     },
+    "GM Champion": {
+        "name": "GM Champion",
+        "bullet_points": [
+            "Grandmasters scenario only",
+            "Face the three Goddesses in the Grand Masters race and win"
+        ],
+        "scenarios": [
+            "Grandmasters"
+        ],
+        "characters": [],
+        "matchers": []
+    },
     "Gem of Dreams": {
         "name": "Gem of Dreams",
         "bullet_points": [
@@ -1734,6 +1850,30 @@
         "characters": [],
         "matchers": []
     },
+    "Individuality Inheritor": {
+        "name": "Individuality Inheritor",
+        "bullet_points": [
+            "Grandmasters scenario only",
+            "Increase Darley Arabian's Wisdom level to its maximum (5)"
+        ],
+        "scenarios": [
+            "Grandmasters"
+        ],
+        "characters": [],
+        "matchers": []
+    },
+    "Inheritor of Wisdom": {
+        "name": "Inheritor of Wisdom",
+        "bullet_points": [
+            "Grandmasters scenario only",
+            "Exceed a total Goddess' Wisdom level of 9 spread across all goddesses"
+        ],
+        "scenarios": [
+            "Grandmasters"
+        ],
+        "characters": [],
+        "matchers": []
+    },
     "Inspired Intellect": {
         "name": "Inspired Intellect",
         "bullet_points": [
@@ -1780,6 +1920,38 @@
                 "type": "winRace",
                 "name": "Shuka Sho",
                 "displayLabel": "Win the Shuka Sho"
+            }
+        ]
+    },
+    "Jet-Black Emperor": {
+        "name": "Jet-Black Emperor",
+        "bullet_points": [
+            "Symboli Kris S only",
+            "Win the Tenno Sho (Autumn)",
+            "Win the Arima Kinen (Classic)",
+            "Win the Arima Kinen (Senior) with a lead of at least 9 horse lengths",
+            "Reach 1200 or more Power"
+        ],
+        "scenarios": [],
+        "characters": [
+            "Symboli Kris S"
+        ],
+        "matchers": [
+            {
+                "type": "winRace",
+                "name": "Tenno Sho (Autumn)",
+                "displayLabel": "Win the Tenno Sho (Autumn)"
+            },
+            {
+                "type": "winRace",
+                "name": "Arima Kinen",
+                "atClass": "Classic",
+                "displayLabel": "Win the Arima Kinen"
+            },
+            {
+                "type": "winRace",
+                "name": "Arima Kinen (Senior) with a lead of at least 9 horse lengths",
+                "displayLabel": "Win the Arima Kinen (Senior) with a lead of at least 9 horse lengths"
             }
         ]
     },
@@ -3720,6 +3892,39 @@
         ],
         "matchers": []
     },
+    "Surpassing the Master": {
+        "name": "Surpassing the Master",
+        "bullet_points": [
+            "Grandmasters scenario only",
+            "Win the GUR, WBC, SWBC and Grand Masters race"
+        ],
+        "scenarios": [
+            "Grandmasters"
+        ],
+        "characters": [],
+        "matchers": [
+            {
+                "type": "winRace",
+                "name": "GUR",
+                "displayLabel": "Win the GUR"
+            },
+            {
+                "type": "winRace",
+                "name": "WBC",
+                "displayLabel": "Win the WBC"
+            },
+            {
+                "type": "winRace",
+                "name": "SWBC",
+                "displayLabel": "Win the SWBC"
+            },
+            {
+                "type": "winRace",
+                "name": "Grand Masters race",
+                "displayLabel": "Win the Grand Masters race"
+            }
+        ]
+    },
     "Talent Takes Time": {
         "name": "Talent Takes Time",
         "bullet_points": [
@@ -3826,6 +4031,18 @@
                 "displayLabel": "Win 7 G1 races"
             }
         ]
+    },
+    "The Inheritor": {
+        "name": "The Inheritor",
+        "bullet_points": [
+            "Grandmasters scenario only",
+            "Obtain one of each Goddess' Wisdom"
+        ],
+        "scenarios": [
+            "Grandmasters"
+        ],
+        "characters": [],
+        "matchers": []
     },
     "The Key to Success": {
         "name": "The Key to Success",
@@ -3999,6 +4216,20 @@
         "scenarios": [],
         "characters": [
             "Nakayama Festa"
+        ],
+        "matchers": []
+    },
+    "Turf Artiste": {
+        "name": "Turf Artiste",
+        "bullet_points": [
+            "Mr. C.B. only",
+            "Win the Satsuki Sho and Tokyo Yushun (Japanese Derby) as a End Closer",
+            "Win the Kikuka Sho as a End Closer with a lead of at least 3 horse lengths",
+            "Earn a total of at least 320000 fans"
+        ],
+        "scenarios": [],
+        "characters": [
+            "Mr. C.B."
         ],
         "matchers": []
     },

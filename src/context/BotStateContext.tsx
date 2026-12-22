@@ -13,6 +13,8 @@ interface SkillPlanSettingsConfig {
     strategy: string
     /** Whether to buy negative skills. */
     enableBuyNegativeSkills: boolean
+    /** Whether to buy gold skills marked "Ready to evolve!" before every other skill, so they evolve at the end of the career. */
+    buyReadyToEvolve: boolean
     /** The serialized skill plan data (comma-separated skill IDs). */
     plan: string
     /** Comma-separated skill IDs that should never be purchased by this plan, even when ranked highly by a strategy. */
@@ -81,12 +83,14 @@ export interface Settings {
         deckNumber: number
         friendCard: string
         friendMaxRefreshes: number
+        evolveSkillsOnCompletion: boolean
         startNextCareerWhenDone: boolean
         independentTrainingLoop: boolean
         independentTrainingAgenda: string
         independentTrainingAgendaTitle: string
         independentTrainingPollMinutes: number
         independentTrainingEventBoost: boolean
+        restoreListFilters: boolean
     }
 
     // Racing settings
@@ -258,6 +262,7 @@ export interface Settings {
         debugMode_startDailiesClubTest: boolean
         debugMode_startDailiesMissionsTest: boolean
         debugMode_startDailiesPresentsTest: boolean
+        debugMode_startDailiesDailySalesTest: boolean
         enableScreenRecording: boolean
         recordingBitRate: number
         recordingFrameRate: number
@@ -366,12 +371,14 @@ export const defaultSettings: Settings = {
         deckNumber: 0,
         friendCard: "",
         friendMaxRefreshes: 3,
+        evolveSkillsOnCompletion: true,
         startNextCareerWhenDone: false,
         independentTrainingLoop: false,
         independentTrainingAgenda: "Keep current",
         independentTrainingAgendaTitle: "",
         independentTrainingPollMinutes: 5,
         independentTrainingEventBoost: false,
+        restoreListFilters: false,
     },
     racing: {
         ignoreConsecutiveRaceWarning: false,
@@ -440,6 +447,7 @@ export const defaultSettings: Settings = {
                     enabled: false,
                     strategy: "default",
                     enableBuyNegativeSkills: false,
+                    buyReadyToEvolve: true,
                     plan: "",
                     blacklist: "",
                     excludeGreenSkills: false,
@@ -599,6 +607,7 @@ export const defaultSettings: Settings = {
         debugMode_startDailiesClubTest: false,
         debugMode_startDailiesMissionsTest: false,
         debugMode_startDailiesPresentsTest: false,
+        debugMode_startDailiesDailySalesTest: false,
         enableScreenRecording: false,
         recordingBitRate: 6,
         recordingFrameRate: 30,

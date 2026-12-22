@@ -38,6 +38,15 @@ val LabelEnergyBarLeftPart = label("energy_bar_left_part")
 val LabelEnergyBarRightPart = label("energy_bar_right_part_0")
 val LabelEnergyBarExtendedRightPart = label("energy_bar_right_part_1")
 val LabelSkillListScreenSkillPoints = label("skill_list_screen_skill_points", Region.topHalf)
+
+/** "Ready to evolve!" ribbon on a Skills list row: an unlearned gold skill whose evolution conditions are met. */
+val LabelSkillReadyToEvolve = label("skill_ready_to_evolve")
+
+/** "Evolvable" ribbon on a Skills list row: that gold skill after it is learned. */
+val LabelSkillEvolvable = label("skill_evolvable")
+
+/** "Don't evolve" row label in the career-end Skill Evolution dialog, one per evolvable skill. */
+val LabelSkillDontEvolve = label("skill_dont_evolve")
 val LabelScheduledRace = label("scheduled_race", Region.bottomHalf)
 val LabelStrategy = label("strategy")
 val LabelTrainingCannotPerform = label("training_cannot_perform", Region.middle)
@@ -72,6 +81,18 @@ val LabelGrandLiveLearnable = label("grandlive_learnable", Region.rightHalf)
 val LabelGrandLiveMaxHype = label("grandlive_max_hype")
 val LabelGrandLivePerformancePoints = label("grandlive_performance_points", Region.leftHalf)
 val LabelGrandLiveLessonCost = label("grandlive_performance_point_cost", Region.leftHalf)
+
+/** Grandmasters "Fragments" panel header on the home and Training screens. */
+val LabelGrandmastersFragments = label("grandmasters_fragments", Region.leftHalf)
+
+/** Grandmasters "Wisdom Ready" badge over the Tree button on the home, race-day home and Training screens while a Divine Wisdom waits. */
+val LabelGrandmastersWisdomReady = label("grandmasters_wisdom_ready")
+
+/** Grandmasters "Wisdom Acquired!" turn-start popup and merge splash. */
+val LabelGrandmastersWisdomAcquired = label("grandmasters_wisdom_acquired")
+
+/** Grandmasters "Learnable!" tag under a Divine Wisdom in the Insight Tree dialog. */
+val LabelGrandmastersLearnable = label("grandmasters_learnable")
 
 // Dailies
 val LabelClubMenu = label("club_menu", Region.topQuarter)
@@ -141,6 +162,9 @@ val LabelCareerStartLegacy1Tag = label("career_start_legacy_1_tag", confidence =
 /** The pink "Free once per day!" banner above a guest's Monies Required, shown only while the daily free borrow is unused. */
 val LabelCareerStartLegacyFreeBorrow = label("career_start_legacy_free_borrow", Region.topHalf, confidence = 0.85)
 val LabelCareerStartDuplicateSupport = label("career_start_duplicate_support", confidence = 0.85)
+
+/** The red "Trainee" tag on support cards of the selected trainee. The game blocks Start Career! while one is in the deck. */
+val LabelCareerStartTraineeSupport = label("career_start_trainee_support", confidence = 0.85)
 val LabelCareerStartLastLogin = label("career_start_last_login", confidence = 0.9)
 
 /** The "TRAINING COMPLETE!" label on the Independent Training dialog. While training it shows "Training..." instead. */

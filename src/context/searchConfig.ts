@@ -802,6 +802,13 @@ const searchConfig: SearchOption[] = [
         parentId: "skill-point-check-plan",
     },
     {
+        id: "buy-ready-to-evolve-SkillPlanSettingsSkillPointCheck",
+        title: "Buy Skills That Are Ready to Evolve",
+        description: 'Buy gold skills marked "Ready to evolve!" before any other skill, so they evolve when the career ends',
+        page: "Skills",
+        parentId: "skill-point-check-plan",
+    },
+    {
         id: "exclude-green-skills-SkillPlanSettingsSkillPointCheck",
         title: "Skip All Green Skills",
         description: "Exclude green stat-trigger skills",
@@ -847,6 +854,13 @@ const searchConfig: SearchOption[] = [
         parentId: "enable-skill-plan-preFinals",
     },
     {
+        id: "buy-ready-to-evolve-SkillPlanSettingsPreFinals",
+        title: "Buy Skills That Are Ready to Evolve",
+        description: 'Buy gold skills marked "Ready to evolve!" before any other skill, so they evolve when the career ends',
+        page: "Skills",
+        parentId: "enable-skill-plan-preFinals",
+    },
+    {
         id: "exclude-green-skills-SkillPlanSettingsPreFinals",
         title: "Skip All Green Skills",
         description: "Exclude green stat-trigger skills",
@@ -888,6 +902,13 @@ const searchConfig: SearchOption[] = [
         id: "enable-buy-negative-skills-SkillPlanSettingsCareerComplete",
         title: "Purchase All Negative Skills",
         description: "Attempt to buy all negative skills (e.g. Firm Conditions x)",
+        page: "Skills",
+        parentId: "enable-skill-plan-careerComplete",
+    },
+    {
+        id: "buy-ready-to-evolve-SkillPlanSettingsCareerComplete",
+        title: "Buy Skills That Are Ready to Evolve",
+        description: 'Buy gold skills marked "Ready to evolve!" before any other skill, so they evolve when the career ends',
         page: "Skills",
         parentId: "enable-skill-plan-careerComplete",
     },
@@ -1325,9 +1346,22 @@ const searchConfig: SearchOption[] = [
         parentId: "career-setup-independent-training-loop",
     },
     {
+        id: "career-setup-evolve-skills",
+        title: "Evolve Skills On Completion",
+        description: "Evolve skills when the bot completes a career (chained runs).",
+        page: "CareerSetupSettings",
+    },
+    {
         id: "career-setup-friend-max-refreshes",
         title: "Max Refreshes",
         description: "How many times to refresh the friend list looking for the card before falling back.",
+        page: "CareerSetupSettings",
+    },
+    {
+        id: "career-setup-restore-list-filters",
+        title: "Restore List Filters",
+        description:
+            "The bot filters the game's Legacy and Borrow Card lists to pick faster and leaves those filters on. Turn this on to put your own filters back afterwards, which adds about 15 seconds to each setup.",
         page: "CareerSetupSettings",
     },
 
@@ -1547,6 +1581,12 @@ const searchConfig: SearchOption[] = [
         id: "debug-dailies-presents-test",
         title: "Start Dailies Presents Test",
         description: "Switch the Home card to Dailies and open the game's Home screen first. Runs only the Dailies Presents part: Collect All in the Presents box.",
+        page: "DebugSettings",
+    },
+    {
+        id: "debug-dailies-daily-sales-test",
+        title: "Start Dailies Daily Sales Test",
+        description: "Switch the Home card to Dailies and open the game's Home screen first. Runs only the Dailies Daily Sales part: buys everything in the Shop's Daily Sales with Monies.",
         page: "DebugSettings",
     },
     {

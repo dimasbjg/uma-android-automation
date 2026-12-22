@@ -152,6 +152,24 @@ val ButtonGrandLiveLessonsBig = button("grandlive_lessons_big", Region.bottomHal
 val ButtonGrandLiveConcert = button("grandlive_concert", Region.bottomHalf)
 val ButtonGrandLiveGrandConcert = button("grandlive_grand_concert", Region.bottomHalf)
 val ButtonGrandLiveStart = button("grandlive_start", Region.bottomHalf)
+
+/** Grandmasters home Insight Tree button, also on the race-day home. */
+val ButtonGrandmastersTree = button("grandmasters_tree", Region.bottomHalf)
+
+/** Grandmasters orange "Tree" pill above the Fragments panel on the Training screen. */
+val ButtonGrandmastersTreeTraining = button("grandmasters_tree_training", Region.topHalf)
+
+/** Grandmasters Absorb button in the Insight Tree dialog and its confirmation. */
+val ButtonGrandmastersAbsorb = button("grandmasters_absorb", Region.bottomHalf)
+
+/** Grandmasters year-end race button (GUR / WBC / SWBC) on the Late December race-day home. */
+val ButtonGrandmastersYearEndRace = button("grandmasters_year_end_race", Region.bottomHalf)
+
+/** Grandmasters final race button ("GRAND MASTERS Race!") on the last race-day home. */
+val ButtonGrandmastersFinalRace = button("grandmasters_final_race", Region.bottomHalf)
+
+/** Grandmasters home Recreation button, smaller than the standard and mini templates. */
+val ButtonGrandmastersRecreation = button("grandmasters_recreation", Region.bottomHalf)
 val ButtonRest = button("rest", Region.bottomHalf)
 val ButtonRestAndRecreation = button("rest_and_recreation", Region.bottomHalf)
 val ButtonInfirmary = button("infirmary", Region.bottomHalf)
@@ -206,6 +224,9 @@ val ButtonDonateToAllConfirm = button("donate_to_all_confirm", Region.bottomHalf
 val ButtonHomeClub = button("home_club", Region.bottomHalf)
 val ButtonHomeMissionsIcon = button("home_missions_icon", Region.rightHalf)
 val ButtonHomePresentsIcon = button("home_presents_icon", Region.rightHalf)
+
+// The pink "Daily" tag over the Shop button. The template leaves out the button, whose text switches between "Shop" and "Special Shop!".
+val ButtonHomeShopDailyTag = button("home_shop_daily_tag", Region.bottomHalf)
 val ButtonItemRequestSashTab = button("item_request_sash_tab", Region.topQuarter, confidence = 0.9)
 val ButtonItemRequestShoesTab = button("item_request_shoes_tab", Region.topQuarter, confidence = 0.9)
 val ButtonMultiRaceOff = button("multi_race_off", Region.bottomHalf)
@@ -213,6 +234,8 @@ val ButtonPleasingParfait = button("pleasing_parfait", Region.middle)
 val ButtonQuickModeOff = button("quick_mode_off", Region.bottomHalf)
 val ButtonRadioRating = button("radio_rating", Region.topHalf, confidence = 0.9)
 val ButtonSeeAllRaceResults = button("see_all_race_results", Region.bottomHalf)
+val ButtonSelectAll = button("select_all", Region.bottomHalf)
+val ButtonShopDailySalesCard = button("shop_daily_sales_card")
 val ButtonSortAsc = button("sort_asc", Region.bottomHalf, confidence = 0.9)
 val ButtonSortRating = button("sort_rating", Region.bottomHalf, confidence = 0.9)
 val ButtonSortToggle = button("sort_toggle", Region.bottomHalf, confidence = 0.9)

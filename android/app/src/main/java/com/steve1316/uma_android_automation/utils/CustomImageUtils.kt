@@ -227,6 +227,14 @@ internal fun parseFanCount(text: String): Int? {
 }
 
 /**
+ * Fix the one known misread of the turns-remaining box. OCR reads the box's stylized 3 as a lone "m", which no label in the box ever shows.
+ *
+ * @param text Raw OCR text of the turns-remaining box.
+ * @return "3" for a lone "m", otherwise the text unchanged.
+ */
+internal fun normalizeTurnsRemainingText(text: String): String = if (text.trim().equals("m", ignoreCase = true)) "3" else text
+
+/**
  * Parse the turns-remaining countdown from OCR text. A read with no digits means the box shows a label like "Race Day" or "GOAL" instead, which means 0 turns remain.
  *
  * @param text Raw OCR text of the turns-remaining box.
@@ -419,9 +427,9 @@ class CustomImageUtils(context: Context, private val game: Game) : ImageUtils(co
     /** Templates shrunk to half size in gray, by name, size and scale. */
     private val halfTemplates = ConcurrentHashMap<String, Mat>()
 
-    /** Unity Cup and Grand Live add an extra top-left box (spirit / concert countdown) that shifts the date banner and turns box, so their crops differ from the other scenarios.
-     * Lazy because this class is constructed before `game.scenario` is initialized, so an eager read would cache an empty scenario. */
-    private val scenarioHasCompactTopLeftBox: Boolean by lazy { game.scenario == "Unity Cup" || game.scenario == "Grand Live" }
+    /** Unity Cup, Grand Live and Grandmasters add an extra top-left box (spirit / concert / year-end race countdown) that shifts the date banner and turns box, so their
+     * crops differ from the other scenarios. Lazy because this class is constructed before `game.scenario` is initialized, so an eager read would cache an empty scenario. */
+    private val scenarioHasCompactTopLeftBox: Boolean by lazy { game.scenario == "Unity Cup" || game.scenario == "Grand Live" || game.scenario == "Grandmasters" }
 
     /**
      * The last good read of each Main screen number and the crop it came from.
@@ -1224,6 +1232,13 @@ class CustomImageUtils(context: Context, private val game: Game) : ImageUtils(co
                         )
                     }
 
+                    "Grandmasters" -> {
+                        listOf(
+                            Triple("stat_support_etsuko_otonashi", "Etsuko Otonashi", false),
+                            Triple("stat_support_yayoi_akikawa", "Yayoi Akikawa", false),
+                        )
+                    }
+
                     else -> {
                         emptyList()
                     }
@@ -1803,10 +1818,11 @@ class CustomImageUtils(context: Context, private val game: Game) : ImageUtils(co
 
         val runs = segmentRuns(sums, minColumnPixels, minRunWidth)
         if (runs.isEmpty()) {
-            MessageLog.w(
+            // Group cards such as Team Sirius show "Group Event Progress X/Y" text here instead of chevrons, and the caller reads that next.
+            MessageLog.d(
                 TAG,
-                "[WARN] countEventProgressChevrons:: Found the Event Progress pill at (${pill.x.toInt()}, ${pill.y.toInt()}) but segmented no chevrons in row " +
-                    "[$rowStartX, $rowStartY, $rowWidth, $rowHeight]. Falling back to the per-run counter. Enable debugMode to dump the debug_eventProgressRow crop.",
+                "[DEBUG] countEventProgressChevrons:: Found the Event Progress pill at (${pill.x.toInt()}, ${pill.y.toInt()}) but segmented no chevrons in row " +
+                    "[$rowStartX, $rowStartY, $rowWidth, $rowHeight]. Enable debugMode to dump the debug_eventProgressRow crop.",
             )
             return null
         }
@@ -2849,7 +2865,7 @@ class CustomImageUtils(context: Context, private val game: Game) : ImageUtils(co
                     debugName = "DayForExtraRace",
                 )
 
-            return detectedText
+            return normalizeTurnsRemainingText(detectedText)
         }
 
         return null
@@ -3264,6 +3280,22 @@ class CustomImageUtils(context: Context, private val game: Game) : ImageUtils(co
     }
 
     /**
+     * Checks a race list row for the Rival Racer label. Only Trackblazer has Rival Races.
+     *
+     * @param star The row's double-star icon, in screen coordinates.
+     * @param sourceBitmap The screenshot the icon was found in.
+     * @return True when the row is a Rival Race.
+     */
+    fun isRivalRaceRow(star: Point, sourceBitmap: Bitmap): Boolean {
+        if (game.scenario != "Trackblazer") return false
+        val rivalBitmap = createSafeBitmap(sourceBitmap, relX(star.x, -165), relY(star.y, -165), relWidth(320), relHeight(80), "isRivalRaceRow") ?: return false
+        val isRival = LabelRivalRacer.check(this, sourceBitmap = rivalBitmap, region = intArrayOf(0, 0, 0, 0))
+        // A crop the size of the whole screenshot comes back as the screenshot itself, which must stay alive.
+        if (rivalBitmap !== sourceBitmap) rivalBitmap.recycle()
+        return isRival
+    }
+
+    /**
      * Determines the number of fans given by an extra race if it matches predictions.
      *
      * @param extraRaceLocation The screen location of the extra race.
@@ -3272,26 +3304,7 @@ class CustomImageUtils(context: Context, private val game: Game) : ImageUtils(co
      * @return RaceDetails containing the detected fan count and other race info.
      */
     fun determineExtraRaceFans(extraRaceLocation: Point, sourceBitmap: Bitmap, forceRacing: Boolean = false): RaceDetails {
-        // Check for Rival status.
-        val rivalCheck =
-            if (game.scenario == "Trackblazer") {
-                val rivalBitmap =
-                    createSafeBitmap(
-                        sourceBitmap,
-                        relX(extraRaceLocation.x, -165),
-                        relY(extraRaceLocation.y, -165),
-                        relWidth(320),
-                        relHeight(80),
-                        "determineExtraRaceFans rival",
-                    )
-                if (rivalBitmap != null) {
-                    LabelRivalRacer.check(this, sourceBitmap = rivalBitmap, region = intArrayOf(0, 0, 0, 0))
-                } else {
-                    false
-                }
-            } else {
-                false
-            }
+        val rivalCheck = isRivalRaceRow(extraRaceLocation, sourceBitmap)
 
         // Crop the source screenshot to show only the fan amount and the predictions.
         val croppedBitmap =
@@ -3556,6 +3569,7 @@ class CustomImageUtils(context: Context, private val game: Game) : ImageUtils(co
      * @param scale Scaling factor to apply to the region. Defaults to 1.0.
      * @param ocrEngine The OCR engine to use ("tesseract", "mlkit", "tesseract_digits").
      * @param debugName Optional name for debug image logging.
+     * @param joinAllBlocks True to keep every ML Kit text block, in reading order, instead of only the last one.
      * @return The detected text, or an empty string if OCR fails.
      */
     fun performOCROnRegion(
@@ -3569,6 +3583,7 @@ class CustomImageUtils(context: Context, private val game: Game) : ImageUtils(co
         scale: Double = 1.0,
         ocrEngine: String = "tesseract",
         debugName: String = "",
+        joinAllBlocks: Boolean = false,
     ): String {
         // Clamp the crop region to the bitmap bounds. relX/relY can produce negative coordinates
         // which would otherwise crash Bitmap.createBitmap with "y must be >= 0".
@@ -3595,6 +3610,7 @@ class CustomImageUtils(context: Context, private val game: Game) : ImageUtils(co
             sourceBitmap = sourceBitmap,
             detectDigitsOnly = ocrEngine == "tesseract_digits",
             debugName = debugName,
+            joinAllBlocks = joinAllBlocks,
         ).trim().replace(WHITESPACE_REGEX, " ")
     }
 

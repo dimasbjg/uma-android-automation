@@ -45,6 +45,9 @@ FLARESOLVERR_TIMEOUT_MS = 90_000
 # does not recognize, and the real page only loads once that script has run.
 FLARESOLVERR_WAIT_SECONDS = 10
 
+# Part of the title of the page Game8 serves instead of its content when it takes the scraper for a bot.
+GAME8_BOT_CHECK_TITLE = "confirm you are human"
+
 # Module-level run state: the GameTora manifest index and per-dataset manifest data, each fetched once per run and reused across scrapers.
 _manifest_index_cache = None
 _manifest_data_cache = {}
@@ -107,8 +110,6 @@ EVENT_ACADEMY_CHAR = 9002  # Yayoi Akikawa, the bond target for the `bo_ch` rewa
 EVENT_STRATEGY_NAMES = {1: "Front Runner", 2: "Pace Chaser", 3: "Late Surger", 4: "End Closer"}
 EVENT_GRADE_NAMES = {100: "G1", 200: "G2", 300: "G3", 400: "OP", 700: "Pre-OP"}
 EVENT_CLASS_NAMES = {1: "Junior Class", 2: "Classic Class", 3: "Senior Class"}
-# GameTora sometimes renames a support card; map its current name back to our curated one so the card isn't duplicated.
-SUPPORT_CARD_NAME_OVERRIDES = {"The Throne's Assemblage": "Heirs to the Throne"}
 
 
 def run_scraper_with_retry(scraper, retries: int = 2, backoff: float = 5.0):
@@ -218,6 +219,36 @@ def is_global_release(card: Dict[str, Any], today: Optional[str] = None) -> bool
     """
     release_en = card.get("release_en")
     return bool(release_en) and release_en <= (today or date.today().isoformat())
+
+
+def support_card_name(card: Dict[str, Any]) -> str:
+    """Names a support card the way the Global game does. GameTora only fills in `name_en_gl` when that differs from its own `char_name`.
+
+    Args:
+        card (Dict[str, Any]): A GameTora `support-cards` entry.
+
+    Returns:
+        The official Global name when GameTora has one, else its own name.
+    """
+    return card.get("name_en_gl") or card["char_name"]
+
+
+def move_renamed_events(data: Dict[str, Any], cards: List[Dict[str, Any]]):
+    """Moves events saved under GameTora's own name for a support card to the card's official Global name.
+
+    Args:
+        data (Dict[str, Any]): The `supports.json` contents, mutated in place.
+        cards (List[Dict[str, Any]]): The Global-released `support-cards` entries.
+    """
+    names = {support_card_name(card) for card in cards}
+    for card in cards:
+        old_name, new_name = card["char_name"], support_card_name(card)
+        # Another card can still go by the old name, so its events stay.
+        if old_name in names or old_name not in data:
+            continue
+        # The reward text names the character too. Events already under the new name win.
+        moved = {event: [option.replace(old_name, new_name) for option in options] for event, options in data.pop(old_name).items()}
+        data[new_name] = {**moved, **data.get(new_name, {})}
 
 
 def fetch_gametora_manifest_index() -> Dict[str, str]:
@@ -476,8 +507,11 @@ class SkillScraper(BaseScraper):
     def scrape_skill_tier_list(self):
         """Scrapes Game8's skill tier list, reading rank from each table's preceding header since the tables lack IDs.
 
+        When Game8 serves its bot check page instead, the tiers already in `skills.json` are kept so the rest of the refresh can still ship.
+        Any other page without tiers still counts as a failure, since it usually means the layout changed.
+
         Returns:
-            A dict mapping skill name to tier (see `tier_letter_map`).
+            A dict mapping skill name to tier (see `tier_letter_map`). Empty when the page had no tiers.
         """
         soup = fetch_soup("https://game8.co/games/Umamusume-Pretty-Derby/archives/536805")
 
@@ -523,7 +557,11 @@ class SkillScraper(BaseScraper):
 
         if not res:
             # Show what was served instead, since some networks get a different page with no tier headers.
-            title = soup.title.get_text(strip=True) if soup.title else None
+            title = soup.title.get_text(strip=True) if soup.title else ""
+            if GAME8_BOT_CHECK_TITLE in title.lower():
+                saved = {name: skill["community_tier"] for name, skill in self._read_existing().items() if skill.get("community_tier") is not None}
+                logging.warning(f"Game8 served a bot check page, so the {len(saved)} saved skill tiers were kept.")
+                return saved
             headers = [h.get_text(strip=True) for h in soup.find_all(["h1", "h2", "h3"])][:5]
             logging.error(f"Game8 tier list page had no tier headers. Title: {title!r}, size: {len(str(soup))} chars, first headers: {headers}")
 
@@ -598,7 +636,8 @@ class SkillScraper(BaseScraper):
 
             skill_id_to_name = {}
             versions_by_name = {}
-            global_by_name = {}
+            # Name collision precedence per kept skill: (on Global, sold in the shop). Tuples compare left to right.
+            rank_by_name = {}
             for skill in skill_data:
                 try:
                     # Every record below is keyed and read by its English name, so there is nothing to build without one. See exists_on_global() for the release check.
@@ -675,17 +714,18 @@ class SkillScraper(BaseScraper):
                         "downgrade": None,
                     }
                     # The file is keyed by English name, so a skill Global does not have yet must never displace a Global one of the same name ("Pressure" 202542 hid 201212).
+                    # After that, a skill the shop sells beats one only a scenario or event grants ("Glittering Star" 100502211 hid 210062).
                     if skill_name_en in self.data:
                         kept = self.data[skill_name_en]
-                        if global_by_name[skill_name_en] and not bIsOnGlobal:
-                            logging.warning(f"Skill name collision: keeping Global {skill_name_en} ({kept['id']}), skipping {skill_id}.")
+                        if rank_by_name[skill_name_en] > (bIsOnGlobal, bHasShopCost):
+                            logging.warning(f"Skill name collision: keeping {skill_name_en} ({kept['id']}), skipping {skill_id}.")
                             continue
                         logging.warning(f"Skill name collision: {skill_name_en} ({skill_id}) replaces {kept['id']}.")
                         skill_id_to_name.pop(kept["id"], None)
 
                     skill_id_to_name[skill["id"]] = skill_name_en
                     versions_by_name[skill_name_en] = sorted(skill.get("versions", []))
-                    global_by_name[skill_name_en] = bIsOnGlobal
+                    rank_by_name[skill_name_en] = (bIsOnGlobal, bHasShopCost)
 
                     self.data[skill_name_en] = tmp
                 except KeyError as exc:
@@ -753,7 +793,7 @@ class TrainingEventScraper(BaseScraper):
             _event_skill_names = {s["id"]: (s.get("name_en") or s.get("enname")) for s in fetch_gametora_manifest_data("skills")}
             char_names = {c["char_id"]: character_name(c) for c in fetch_gametora_manifest_data("characters")}
             for card in fetch_gametora_manifest_data("support-cards"):
-                char_names.setdefault(card["char_id"], card["char_name"])  # Support-only characters (NPCs) aren't in `characters`.
+                char_names.setdefault(card["char_id"], support_card_name(card))  # Support-only characters (NPCs) aren't in `characters`.
             _event_char_names = char_names
             _event_status_names = {s["id"]: s.get("name_en") for s in fetch_gametora_manifest_data("status-effects")}
             _event_race_names = {r["id"]: r["name_en"] for r in fetch_gametora_manifest_data("races")}
@@ -1156,6 +1196,7 @@ class SupportCardScraper(TrainingEventScraper):
         self.data = self._read_existing()
         # Oldest card first so its version wins on shared events.
         cards = sorted(fetch_gametora_manifest_data("support-cards"), key=lambda c: c["support_id"])
+        move_renamed_events(self.data, [card for card in cards if is_global_release(card)])
         for index, card in enumerate(cards):
             if not is_global_release(card):
                 continue
@@ -1165,7 +1206,7 @@ class SupportCardScraper(TrainingEventScraper):
                 logging.warning(f"Skipping support card {card['url_name']} ({exc.__class__.__name__}).")
                 _run_failures.append(f"support card {card['url_name']}: {exc.__class__.__name__}: {exc}")
                 continue
-            char_name = SUPPORT_CARD_NAME_OVERRIDES.get(card["char_name"], card["char_name"])
+            char_name = support_card_name(card)
             energy_mult, stat_mult = self._event_multipliers(card)
             card_events = self.data.setdefault(char_name, {})
             self._ingest_events(card_events, events.items(), char_name, energy_mult, stat_mult)
@@ -2296,20 +2337,23 @@ class SupportCardCatalogScraper(BaseScraper):
         super().__init__("https://gametora.com/umamusume/supports", "supportCards.json")
 
     def start(self):
-        """Adds every Global-released support card to the catalog, keeping existing entries untouched."""
+        """Adds every Global-released support card to the catalog. Existing entries only change to take an official Global name."""
         self.data = self._read_existing()
         for card in fetch_gametora_manifest_data("support-cards"):
             if not is_global_release(card):
                 continue
-            self.data.setdefault(
+            entry = self.data.setdefault(
                 str(card["support_id"]),
                 {
-                    "name": SUPPORT_CARD_NAME_OVERRIDES.get(card["char_name"], card["char_name"]),
+                    "name": support_card_name(card),
                     "title": card.get("title_en") or "",
                     "type": self.TYPE_NAMES.get(card.get("type"), str(card.get("type")).title()),
                     "rarity": self.RARITY_NAMES.get(card.get("rarity"), "R"),
                 },
             )
+            # GameTora can add the official name after the card was saved.
+            if card.get("name_en_gl"):
+                entry["name"] = card["name_en_gl"]
         logging.info(f"supportCards.json now has {len(self.data)} cards.")
         self.save_data()
 
