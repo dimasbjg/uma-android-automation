@@ -139,6 +139,42 @@ class CareerSetupTest {
         }
     }
 
+    @DisplayName("Tapping again when a screen does not open")
+    @Nested
+    inner class RetapUntilOpenTest {
+        private var retaps = 0
+
+        private fun openAfter(ignoredTaps: Int): Boolean = retapUntilOpen(maxRetaps = 2, waitUntilOpen = { retaps >= ignoredTaps }, retap = { retaps++ })
+
+        @Test
+        @DisplayName("Never taps again when the first tap opened the screen")
+        fun opensAtOnce() {
+            assertTrue(openAfter(ignoredTaps = 0))
+            assertEquals(0, retaps)
+        }
+
+        @Test
+        @DisplayName("Taps again when the game ignored the first tap")
+        fun opensAfterRetap() {
+            assertTrue(openAfter(ignoredTaps = 1))
+            assertEquals(1, retaps)
+        }
+
+        @Test
+        @DisplayName("Still opens when the last allowed retap works")
+        fun opensOnLastRetap() {
+            assertTrue(openAfter(ignoredTaps = 2))
+            assertEquals(2, retaps)
+        }
+
+        @Test
+        @DisplayName("Gives up once the retaps run out")
+        fun givesUp() {
+            assertFalse(openAfter(ignoredTaps = 3))
+            assertEquals(2, retaps)
+        }
+    }
+
     /** Unit tests for reading the Training screen's timer and pacing the wait on it. */
     @DisplayName("Independent Training wait")
     @Nested

@@ -192,6 +192,11 @@ private const val GAME_LAUNCH_SECONDS = 40.0
 private const val TITLE_TAP_DX = 450
 private const val TITLE_TAP_DY = -150
 
+/** My Agendas opens in about 2 seconds, so a list that is still closed after this long means the game ignored the tap. */
+private const val MY_AGENDAS_OPEN_SECONDS = 5.0
+
+private const val MAX_MY_AGENDAS_RETAPS = 2
+
 /** How many times My Agendas is scrolled looking for the agenda. Each scroll moves about one card. */
 private const val MAX_AGENDA_SCROLLS = 10
 
@@ -425,6 +430,13 @@ internal fun timerStalls(previous: Int?, current: Int?, stalls: Int): Int =
         current < previous -> 0
         else -> stalls + 1
     }
+
+internal fun retapUntilOpen(maxRetaps: Int, waitUntilOpen: () -> Boolean, retap: () -> Unit): Boolean =
+    waitUntilOpen() ||
+        (1..maxRetaps).any {
+            retap()
+            waitUntilOpen()
+        }
 
 /**
  * Whether an agenda header read on My Agendas names the wanted agenda, ignoring case. The header crop cuts long titles off, so a long enough read also
@@ -1120,15 +1132,31 @@ class CareerSetup(private val game: Game, private val bDryRun: Boolean = false) 
         MessageLog.i(TAG, "[CAREER SETUP] Loading the \"$wanted\" agenda.")
         if (!ButtonCareerStartIndependentAgendaEdit.click(game.imageUtils, tries = 3)) throw CampaignBreakpointException("Could not find the agenda's Edit button on the Independent Training tab.")
         game.wait(1.5)
-        if (!ButtonMyAgendas.click(game.imageUtils, tries = 3)) throw CampaignBreakpointException("Could not find My Agendas on the Agenda screen.")
-        // My Agendas can take a few seconds to open on a slow device. Dialogs stay open because My Agendas is one.
-        game.waitForAny(ButtonRaceAgendaLoadList, bHandleDialogs = false)
-        // Lets the cards finish sliding in so their titles are read in the right place.
-        game.wait(0.5)
+        openMyAgendas()
         val bLoaded = findAndLoadAgenda(wanted)
         closeAgendaScreens()
         if (!bLoaded) throw CampaignBreakpointException("Could not find the \"$wanted\" agenda in My Agendas. Check the Independent Training agenda in Career Setup.")
         MessageLog.i(TAG, "[CAREER SETUP] Loaded the \"$wanted\" agenda.")
+    }
+
+    private fun openMyAgendas() {
+        if (!ButtonMyAgendas.click(game.imageUtils, tries = 3)) throw CampaignBreakpointException("Could not find My Agendas on the Agenda screen.")
+        val bOpened =
+            retapUntilOpen(
+                MAX_MY_AGENDAS_RETAPS,
+                // Dialogs stay open because My Agendas is one.
+                waitUntilOpen = { game.waitForAny(ButtonRaceAgendaLoadList, timeoutSec = MY_AGENDAS_OPEN_SECONDS, bHandleDialogs = false) != null },
+                retap = {
+                    // The list covers this button, so finding it means the list is still closed.
+                    if (ButtonMyAgendas.click(game.imageUtils)) MessageLog.w(TAG, "[CAREER SETUP] My Agendas did not open. Tapped it again.")
+                },
+            )
+        if (!bOpened) {
+            closeAgendaScreens()
+            throw CampaignBreakpointException("My Agendas did not open, or it has no saved agendas. Stopping bot...")
+        }
+        // Lets the cards finish sliding in so their titles are read in the right place.
+        game.wait(0.5)
     }
 
     /**
